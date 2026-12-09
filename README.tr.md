@@ -25,7 +25,7 @@ Engramkeep; Codex, Claude Code, OpenCode, Cursor, Windsurf, Gemini CLI,
 Antigravity veya `AGENTS.md` okuyabilen her ajanın aynı proje hafızasını
 kullanmasını sağlar. Yalnızca Python standart kütüphanesiyle çalışır.
 
-> **Durum: 1.2.3 kararlı.** Yerel-öncelikli Markdown deposu, bütçe sınırlı
+> **Durum: 1.2.4 kararlı.** Yerel-öncelikli Markdown deposu, bütçe sınırlı
 > `context` paketleyici (`engramkeep context` ve MCP `engramkeep_context`),
 > CLI/MCP/panel genelinde katmanlı proje (`.engramkeep/`) + global hafıza,
 > ADR karar yaşam döngüsü (`supersede`, `untag`, `merge`, `trash`/`restore`),
@@ -63,7 +63,7 @@ denetlenebilir bir hafıza katmanıdır.
 
 ---
 
-## 1.2.3'te ne çalışıyor?
+## 1.2.4'te ne çalışıyor?
 
 | Alan | Durum |
 | --- | --- |
@@ -362,7 +362,8 @@ ve [`templates/`](templates/) dosyalarını elle de kopyalayabilirsin):
 | Codex | `~/.codex/AGENTS.md` ve `~/.codex/config.toml` (TOML MCP bloğu) |
 | Cursor | `.cursor/rules/engramkeep.mdc` veya `AGENTS.md` |
 | Windsurf | `.windsurf/rules/engramkeep.md` veya `AGENTS.md` |
-| Gemini CLI / Antigravity | `GEMINI.md` veya `AGENTS.md` |
+| Gemini CLI | `~/.gemini/GEMINI.md` ve `~/.gemini/settings.json` |
+| Antigravity | `~/.gemini/config/GEMINI.md`, `~/.gemini/config/mcp_config.json` ve `~/.gemini/config/skills/engramkeep/SKILL.md` |
 | Herhangi bir MCP istemcisi | `engramkeep mcp` (stdio) |
 
 ### MCP

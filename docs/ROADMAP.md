@@ -65,13 +65,17 @@ This roadmap tracks Engramkeep's release milestones and security gates.
 
 - [x] Remediated F-01 through F-05 security audit findings across `sync.py`, `redact.py`, `installer.py`, and `crypto.py` (hook-disabled Git sync, ReDoS guard, restore target containment, per-file AEAD context AAD, and automatic plaintext crypto backup pruning with `--keep-plaintext-backup`).
 
-## 1.2.3 - Crash/DoS Guards, Encrypted Store Lock, and Data-Safety Hardening (current)
+## 1.2.3 - Crash/DoS Guards, Encrypted Store Lock, and Data-Safety Hardening (released)
 
 - [x] Locked encrypted stores against accidental read/write corruption (`Store.is_encrypted()` / `require_unencrypted()`, `doctor` error reporting, non-interactive `isatty()` check, staged all-or-nothing crypto transforms, and 256 MiB Scrypt `n*r` memory cap).
 - [x] Fixed `sync.py` `lstrip("./")` allowlist bypass / `.gitignore` handling and added `core.quotepath=false`.
 - [x] Fixed `_EMAIL` $O(n^2)$ ReDoS, `{,n}` ReDoS guard bypass, literal custom replacement safety, chunked >256 KiB custom redaction, pre-redaction importer line cap, and spaced Windows username masking.
 - [x] Guarded MCP stdio and dashboard JSON decoders against `RecursionError`, `ValueError`, and lone-surrogate `UnicodeEncodeError`.
 - [x] Hardened data-safety paths: `migrate --rollback` moves stray cards to `trash/`, `restore --force` archives overwritten cards to `trash/`, `restore --file` verifies project ownership, `installer` records & verifies content `backup_sha256` with line-anchored marker validation, `recent --since` validates real calendar dates, `normalize_tag` transliterates Turkish characters, `store.py` uses `is_link_or_junction()` everywhere, `audit.py` refuses corrupted chain tails, and CI runs real `cryptography` tests on Python 3.12.
+
+## 1.2.4 - Antigravity 2.0 Global Installer Paths (current)
+
+- [x] Updated Antigravity global installer targets to `~/.gemini/config/GEMINI.md`, `~/.gemini/config/mcp_config.json`, and `~/.gemini/config/skills/engramkeep/SKILL.md`, while preserving pre-2.0 legacy path restore compatibility in `restore_installer_backup()`.
 
 ## Future considerations
 

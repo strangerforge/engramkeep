@@ -2,7 +2,7 @@
 
 > **English** | [Türkçe](COMPATIBILITY.tr.md)
 
-Engramkeep 1.2.3 is portable by file format. The installer writes managed blocks,
+Engramkeep 1.2.4 is portable by file format. The installer writes managed blocks,
 MCP registrations, and skills into supported agent configs while backing up every
 touched file with a timestamped manifest; manual template copying also works.
 
@@ -31,7 +31,7 @@ CI runs tests on Windows, Linux, and macOS across Python 3.10–3.14.
 | Cursor | `cursor` | `.mdc` rule | `.cursor/rules/engramkeep.mdc` | `.cursor/mcp.json` | Yes |
 | Windsurf | `windsurf` | Markdown rule | `.windsurf/rules/engramkeep.md` | `~/.codeium/windsurf/mcp_config.json` / `.windsurf/mcp.json` | Yes |
 | Gemini CLI | `gemini-cli` | `GEMINI.md` | `~/.gemini/GEMINI.md` | `~/.gemini/settings.json` / `.gemini/settings.json` | Yes |
-| Antigravity | `antigravity` | `GEMINI.md`, `AGENTS.md` | `~/.gemini/GEMINI.md` | `~/.gemini/antigravity/mcp_config.json` / `.gemini/mcp.json` | Yes |
+| Antigravity | `antigravity` | `GEMINI.md`, `AGENTS.md` | `~/.gemini/config/GEMINI.md` | `~/.gemini/config/mcp_config.json` / `.gemini/mcp.json` | Yes |
 | GitHub Copilot | `copilot` | repository instructions | `.github/copilot-instructions.md` | Skipped (not standardized) | Yes |
 | Cline | `cline` | `.clinerules` | project root | `.cline/mcp_settings.json` | Yes |
 | Roo Code | `roo` | `.roorules` | project root | `.roo/mcp.json` | Yes |
@@ -49,9 +49,9 @@ These paths are conventions, not guarantees. Agent vendors can change them.
   `<!-- engramkeep:end -->`; OpenAI Codex TOML MCP blocks use
   `# engramkeep:mcp:begin` and `# engramkeep:mcp:end`. Re-running updates only
   the managed block.
-- When `--agent all` encounters two agents sharing the same rule file (for
-  example `gemini-cli` and `antigravity` both targeting `~/.gemini/GEMINI.md`),
-  the installer writes once and records the second agent as `shared`.
+- When `--agent all` encounters agents sharing the same rule file (for example
+  `opencode`, `codex`, and `antigravity` targeting `AGENTS.md` in project scope),
+  the installer writes once and records subsequent agents as `shared`.
 - Existing files are backed up with a timestamp and recorded in
   `manifest.json` under `<home>/backups/installer/`.
 - `--scope auto` picks the global target when the agent documents one,

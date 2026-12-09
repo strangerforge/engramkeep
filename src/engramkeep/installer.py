@@ -90,6 +90,7 @@ class AgentPlan:
     mcp_style: McpStyle = "servers"
     skill_global: str | None = None
     skill_project: str | None = ".agents/skills/engramkeep/SKILL.md"
+    legacy_targets: tuple[str, ...] = ()
 
     @property
     def targets(self) -> tuple[str, ...]:
@@ -183,13 +184,18 @@ AGENT_PLANS: dict[str, AgentPlan] = {
     "antigravity": AgentPlan(
         name="antigravity",
         display_name="Antigravity",
-        global_target="~/.gemini/GEMINI.md",
+        global_target="~/.gemini/config/GEMINI.md",
         project_target="AGENTS.md",
-        notes="Antigravity reads GEMINI.md and AGENTS.md; verify your installed version.",
-        mcp_global="~/.gemini/antigravity/mcp_config.json",
+        notes="Antigravity reads ~/.gemini/config/ globally and AGENTS.md / .agents/ per project.",
+        mcp_global="~/.gemini/config/mcp_config.json",
         mcp_project=".gemini/mcp.json",
-        skill_global="~/.gemini/antigravity/skills/engramkeep/SKILL.md",
+        skill_global="~/.gemini/config/skills/engramkeep/SKILL.md",
         skill_project=".agents/skills/engramkeep/SKILL.md",
+        legacy_targets=(
+            "~/.gemini/GEMINI.md",
+            "~/.gemini/antigravity/mcp_config.json",
+            "~/.gemini/antigravity/skills/engramkeep/SKILL.md",
+        ),
     ),
     "copilot": AgentPlan(
         name="copilot",
@@ -923,6 +929,7 @@ def _documented_target_suffixes(plan: AgentPlan) -> tuple[tuple[str, ...], ...]:
         plan.mcp_project,
         plan.skill_global,
         plan.skill_project,
+        *plan.legacy_targets,
     )
     suffixes: list[tuple[str, ...]] = []
     for raw in raw_targets:

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-09
+
+### Changed
+
+- **Antigravity 2.0 global installer paths (`installer.py`, `README*.md`, `docs/COMPATIBILITY*.md`):**
+  - Updated `antigravity` global targets to `~/.gemini/config/GEMINI.md`, `~/.gemini/config/mcp_config.json`, and `~/.gemini/config/skills/engramkeep/SKILL.md`.
+  - Preserved legacy pre-2.0 target suffixes in `restore_installer_backup()` validation so previously created backup manifests still restore cleanly.
+
 ## [1.2.3] - 2026-11-23
 
 ### Fixed

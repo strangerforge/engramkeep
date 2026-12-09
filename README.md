@@ -26,7 +26,7 @@ Windsurf, Gemini CLI, Antigravity, or anything that can read `AGENTS.md` — the
 same persistent, human-readable project memory. It runs on the Python standard
 library alone.
 
-> **Status: 1.2.3 stable.** Local-first Markdown store, budget-bounded
+> **Status: 1.2.4 stable.** Local-first Markdown store, budget-bounded
 > `context` packer (`engramkeep context` & MCP `engramkeep_context`), layered
 > project (`.engramkeep/`) + global memory across CLI/MCP/dashboard, ADR
 > decision lifecycle (`supersede`, `untag`, `merge`, `trash`/`restore`),
@@ -64,7 +64,7 @@ own.
 
 ---
 
-## What works in 1.2.3
+## What works in 1.2.4
 
 | Area | Status |
 | --- | --- |
@@ -365,7 +365,8 @@ and [`templates/`](templates/) also works):
 | Codex | `~/.codex/AGENTS.md` and `~/.codex/config.toml` (TOML MCP block) |
 | Cursor | `.cursor/rules/engramkeep.mdc` or `AGENTS.md` |
 | Windsurf | `.windsurf/rules/engramkeep.md` or `AGENTS.md` |
-| Gemini CLI / Antigravity | `GEMINI.md` or `AGENTS.md` |
+| Gemini CLI | `~/.gemini/GEMINI.md` and `~/.gemini/settings.json` |
+| Antigravity | `~/.gemini/config/GEMINI.md`, `~/.gemini/config/mcp_config.json`, and `~/.gemini/config/skills/engramkeep/SKILL.md` |
 | Any MCP client | `engramkeep mcp` over stdio |
 
 ### MCP

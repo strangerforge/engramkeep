@@ -2,7 +2,7 @@
 
 > [English](COMPATIBILITY.md) | **Türkçe**
 
-Engramkeep 1.2.3 dosya biçimi düzeyinde taşınabilirdir. Kurucu (`install`),
+Engramkeep 1.2.4 dosya biçimi düzeyinde taşınabilirdir. Kurucu (`install`),
 desteklenen ajan yapılandırmalarına yönetilen bloklar, MCP kayıtları ve
 beceri (`SKILL.md`) dosyaları yazar; dokunduğu her dosyayı zaman damgalı
 bir bildirim (`manifest.json`) ile yedekler. Şablonların elle kopyalanması
@@ -33,7 +33,7 @@ CI testleri Windows, Linux ve macOS üzerinde Python 3.10–3.14 sürümlerinde 
 | Cursor | `cursor` | `.mdc` kuralı | `.cursor/rules/engramkeep.mdc` | `.cursor/mcp.json` | Evet |
 | Windsurf | `windsurf` | Markdown kuralı | `.windsurf/rules/engramkeep.md` | `~/.codeium/windsurf/mcp_config.json` / `.windsurf/mcp.json` | Evet |
 | Gemini CLI | `gemini-cli` | `GEMINI.md` | `~/.gemini/GEMINI.md` | `~/.gemini/settings.json` / `.gemini/settings.json` | Evet |
-| Antigravity | `antigravity` | `GEMINI.md`, `AGENTS.md` | `~/.gemini/GEMINI.md` | `~/.gemini/antigravity/mcp_config.json` / `.gemini/mcp.json` | Evet |
+| Antigravity | `antigravity` | `GEMINI.md`, `AGENTS.md` | `~/.gemini/config/GEMINI.md` | `~/.gemini/config/mcp_config.json` / `.gemini/mcp.json` | Evet |
 | GitHub Copilot | `copilot` | depo yönergeleri | `.github/copilot-instructions.md` | Atlanır (standart değil) | Evet |
 | Cline | `cline` | `.clinerules` | proje kökü | `.cline/mcp_settings.json` | Evet |
 | Roo Code | `roo` | `.roorules` | proje kökü | `.roo/mcp.json` | Evet |
@@ -52,9 +52,10 @@ Bu yollar varsayımdır, garanti değildir; ajan üreticileri bunları değişti
   `<!-- engramkeep:end -->` ile; OpenAI Codex TOML MCP blokları ise
   `# engramkeep:mcp:begin` ve `# engramkeep:mcp:end` ile sınırlanır. Yeniden
   çalıştırma yalnızca yönetilen bloğu günceller.
-- `--agent all` aynı kural dosyasını paylaşan iki ajanla karşılaştığında
-  (örneğin `~/.gemini/GEMINI.md` kullanan `gemini-cli` ve `antigravity`),
-  kurucu dosyayı bir kez yazar ve ikinci ajanı `shared` olarak kaydeder.
+- `--agent all` aynı kural dosyasını paylaşan ajanlarla karşılaştığında
+  (örneğin proje kapsamında `AGENTS.md` kullanan `opencode`, `codex` ve
+  `antigravity`), kurucu dosyayı bir kez yazar ve sonraki ajanları `shared`
+  olarak kaydeder.
 - Mevcut dosyalar zaman damgasıyla yedeklenir ve `<home>/backups/installer/`
   altındaki `manifest.json` dosyasına işlenir.
 - `--scope auto`, ajanın belgelenmiş bir global hedefi varsa globali, yoksa

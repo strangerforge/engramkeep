@@ -583,20 +583,20 @@ def test_installer_codex_toml_venv_guard_shared_dedup_and_restore(
     with pytest.raises((InstallerError, PathSafetyError, ValidationError)):
         restore_installer_backup(backup_root, "../escape", dry_run=True)
 
-    # --agent all deduplicates shared global target (~/.gemini/GEMINI.md)
+    # --agent all deduplicates shared project target (AGENTS.md across opencode/codex/antigravity)
     monkeypatch.setattr("engramkeep.installer.shutil.which", lambda _: None)
     all_res = install_agents(
         "all",
         user_home=user_home,
         project_dir=project_dir,
         backup_root=backup_root,
-        scope="global",
+        scope="project",
         dry_run=False,
     )
     shared_ops = [op for op in all_res.operations if op.action == "shared"]
-    assert len(shared_ops) >= 1
-    gemini_file = user_home / ".gemini" / "GEMINI.md"
-    assert gemini_file.read_text(encoding="utf-8").count("<!-- engramkeep:begin -->") == 1
+    assert len(shared_ops) >= 2
+    agents_file = project_dir / "AGENTS.md"
+    assert agents_file.read_text(encoding="utf-8").count("<!-- engramkeep:begin -->") == 1
 
 
 def test_adapters_question_filter_strict_claude_and_discover(

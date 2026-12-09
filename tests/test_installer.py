@@ -297,3 +297,72 @@ def test_apply_uninstall_and_restore_without_trailing_newline(tmp_path: Path) ->
     )
     assert restore_result.operations[0].action == "restored"
     assert target.read_bytes() == original_bytes
+
+
+def test_antigravity_global_targets_and_legacy_restore(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+
+    from engramkeep.installer import restore_installer_backup
+
+    monkeypatch.setattr("engramkeep.installer.shutil.which", lambda _: "/usr/bin/engramkeep")
+    plan = plan_installation("antigravity")
+    assert plan.global_target == "~/.gemini/config/GEMINI.md"
+    assert plan.mcp_global == "~/.gemini/config/mcp_config.json"
+    assert plan.skill_global == "~/.gemini/config/skills/engramkeep/SKILL.md"
+
+    home = tmp_path / "home"
+    project = tmp_path / "project"
+    backups = tmp_path / "backups"
+    result = install_agents(
+        "antigravity",
+        user_home=home,
+        project_dir=project,
+        backup_root=backups,
+        scope="global",
+        mcp=True,
+        skill=True,
+        dry_run=False,
+    )
+    assert result.mode == "apply"
+
+    rules_file = home / ".gemini" / "config" / "GEMINI.md"
+    mcp_file = home / ".gemini" / "config" / "mcp_config.json"
+    skill_file = home / ".gemini" / "config" / "skills" / "engramkeep" / "SKILL.md"
+    assert rules_file.is_file()
+    assert mcp_file.is_file()
+    assert skill_file.is_file()
+    assert "engramkeep" in json.loads(mcp_file.read_text(encoding="utf-8"))["mcpServers"]
+
+    # Legacy pre-2.0 Antigravity backup manifests remain restorable
+    legacy_target = (home / ".gemini" / "antigravity" / "mcp_config.json").resolve()
+    legacy_target.parent.mkdir(parents=True, exist_ok=True)
+    legacy_target.write_text('{"mcpServers": {"engramkeep": {}}}\n', encoding="utf-8")
+    legacy_run = backups / "legacy-run"
+    legacy_run.mkdir(parents=True, exist_ok=True)
+    original_legacy = '{"mcpServers": {"other": {"command": "other"}}}\n'
+    (legacy_run / "mcp_config.json-old").write_bytes(original_legacy.encode("utf-8"))
+    manifest = {
+        "version": 1,
+        "created": "2026-01-01T00:00:00+00:00",
+        "operations": [
+            {
+                "agent": "antigravity",
+                "target": str(legacy_target),
+                "action": "updated",
+                "backup": "mcp_config.json-old",
+                "backup_sha256": hashlib.sha256(original_legacy.encode("utf-8")).hexdigest(),
+            }
+        ],
+    }
+    (legacy_run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    restored = restore_installer_backup(
+        backups,
+        "legacy-run",
+        dry_run=False,
+        allowed_roots=(home,),
+    )
+    assert restored.operations[0].action == "restored"
+    assert legacy_target.read_text(encoding="utf-8") == original_legacy
