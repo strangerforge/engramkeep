@@ -13,6 +13,9 @@ from engramkeep.errors import InstallerError
 from engramkeep.installer import (
     BEGIN_MARKER,
     END_MARKER,
+    TOML_BEGIN_MARKER,
+    TOML_END_MARKER,
+    InstallResult,
     available_agents,
     install_agents,
     plan_installation,
@@ -181,6 +184,126 @@ def test_invalid_mcp_json_is_refused(tmp_path: Path) -> None:
     with pytest.raises(InstallerError):
         run_install("claude-code", tmp_path, scope="global", mcp=True, dry_run=False)
     assert config.read_text(encoding="utf-8") == "{not json"
+
+
+_CODEX_USER_TOML = 'model = "synthetic-model"\n\n[profiles.example]\napproval = "never"\n'
+_CODEX_ENTRY = '[mcp_servers.engramkeep]\ncommand = "stale"\nargs = ["mcp"]\n'
+_UNBALANCED = "unbalanced or orphan managed-block markers"
+
+
+def _run_codex_mcp(tmp_path: Path, *, dry_run: bool, remove: bool = False) -> InstallResult:
+    return install_agents(
+        "codex",
+        user_home=tmp_path / "home",
+        project_dir=tmp_path / "project",
+        backup_root=tmp_path / "backups",
+        scope="project",
+        mcp=True,
+        mcp_command="/opt/synthetic/engramkeep",
+        dry_run=dry_run,
+        remove=remove,
+    )
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        pytest.param(
+            f"{_CODEX_USER_TOML}\n{TOML_BEGIN_MARKER}\n{_CODEX_ENTRY}",
+            _UNBALANCED,
+            id="unclosed-begin",
+        ),
+        pytest.param(
+            f"{_CODEX_USER_TOML}\n{_CODEX_ENTRY}{TOML_END_MARKER}\n",
+            _UNBALANCED,
+            id="orphan-end",
+        ),
+        pytest.param(
+            f"{TOML_END_MARKER}\n{_CODEX_ENTRY}{TOML_BEGIN_MARKER}\n{_CODEX_USER_TOML}",
+            _UNBALANCED,
+            id="end-before-begin",
+        ),
+        pytest.param(
+            f"{TOML_BEGIN_MARKER}\n{_CODEX_USER_TOML}{TOML_BEGIN_MARKER}\n"
+            f"{_CODEX_ENTRY}{TOML_END_MARKER}\n",
+            _UNBALANCED,
+            id="nested-begin",
+        ),
+        pytest.param(
+            f"{_CODEX_USER_TOML}\n{TOML_BEGIN_MARKER}\n{_CODEX_ENTRY}{END_MARKER}\n",
+            _UNBALANCED,
+            id="mismatched-markdown-end",
+        ),
+        pytest.param(
+            f"{TOML_BEGIN_MARKER}\n{_CODEX_ENTRY}{TOML_END_MARKER}\n{_CODEX_USER_TOML}"
+            f"{TOML_BEGIN_MARKER}\n{_CODEX_ENTRY}{TOML_END_MARKER}\n",
+            "multiple managed blocks found",
+            id="duplicate-blocks",
+        ),
+    ],
+)
+@pytest.mark.parametrize("remove", [False, True], ids=["install", "uninstall"])
+@pytest.mark.parametrize("dry_run", [True, False], ids=["dry-run", "apply"])
+def test_codex_toml_malformed_markers_are_refused_without_changes(
+    tmp_path: Path, body: str, message: str, remove: bool, dry_run: bool
+) -> None:
+    config = tmp_path / "project" / ".codex" / "config.toml"
+    config.parent.mkdir(parents=True)
+    original = body.encode("utf-8")
+    config.write_bytes(original)
+
+    with pytest.raises(InstallerError, match=message) as excinfo:
+        _run_codex_mcp(tmp_path, dry_run=dry_run, remove=remove)
+
+    assert "refusing to edit" in str(excinfo.value)
+    assert config.read_bytes() == original
+    assert not (tmp_path / "project" / "AGENTS.md").exists()
+    assert sorted(p.name for p in config.parent.iterdir()) == ["config.toml"]
+    assert not (tmp_path / "backups").exists()
+
+
+def test_all_preflights_invalid_codex_toml_before_writing_shared_rules(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    config = project / ".codex" / "config.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text(TOML_BEGIN_MARKER, encoding="utf-8")
+    rules = project / "AGENTS.md"
+    rules.write_bytes(b"existing rules\r\n")
+    with pytest.raises(InstallerError, match=_UNBALANCED):
+        run_install("all", tmp_path, dry_run=False, mcp=True)
+    assert rules.read_bytes() == b"existing rules\r\n"
+    assert sorted(p.name for p in project.iterdir()) == [".codex", "AGENTS.md"]
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_codex_toml_valid_block_dry_run_then_apply(tmp_path: Path, newline: str) -> None:
+    config = tmp_path / "project" / ".codex" / "config.toml"
+    config.parent.mkdir(parents=True)
+    text = f"{_CODEX_USER_TOML}\n  {TOML_BEGIN_MARKER}  \n{_CODEX_ENTRY}{TOML_END_MARKER}\n"
+    original = text.replace("\n", newline).encode("utf-8")
+    config.write_bytes(original)
+
+    preview = _run_codex_mcp(tmp_path, dry_run=True)
+    assert preview.operations[-1].action == "would-update"
+    assert config.read_bytes() == original
+
+    applied = _run_codex_mcp(tmp_path, dry_run=False)
+    assert applied.operations[-1].action == "updated"
+    updated = config.read_text(encoding="utf-8")
+    assert updated.count(TOML_BEGIN_MARKER) == 1
+    assert updated.count(TOML_END_MARKER) == 1
+    assert 'command = "/opt/synthetic/engramkeep"' in updated
+    assert 'command = "stale"' not in updated
+    assert 'model = "synthetic-model"' in updated
+    backup = applied.operations[-1].backup
+    assert applied.backup_dir is not None and backup is not None
+    assert (applied.backup_dir / backup).read_bytes() == original
+
+    removed = _run_codex_mcp(tmp_path, dry_run=False, remove=True)
+    assert removed.operations[-1].action == "removed"
+    remaining = config.read_text(encoding="utf-8")
+    assert TOML_BEGIN_MARKER not in remaining
+    assert remaining.replace("\r\n", "\n") == _CODEX_USER_TOML
 
 
 def test_all_agents_project_scope(tmp_path: Path) -> None:
