@@ -641,8 +641,15 @@ def _apply_codex_toml_mcp(
         return "removed", backup
 
     current = _read_text_utf8(path) if existed else ""
+    blocks = _validate_managed_markers(
+        current,
+        path,
+        begin_re=_TOML_BEGIN_LINE_RE,
+        end_re=_TOML_END_LINE_RE,
+        block_re=_TOML_BLOCK_RE,
+    )
     block = _codex_toml_block(allow_write=allow_write, mcp_command=mcp_command)
-    if _TOML_BLOCK_RE.search(current):
+    if blocks:
         updated = _TOML_BLOCK_RE.sub(lambda _: block, current, count=1)
     elif current.strip():
         updated = current.rstrip() + "\n\n" + block + "\n"

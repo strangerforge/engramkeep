@@ -13,6 +13,8 @@ from engramkeep.errors import InstallerError
 from engramkeep.installer import (
     BEGIN_MARKER,
     END_MARKER,
+    TOML_BEGIN_MARKER,
+    TOML_END_MARKER,
     available_agents,
     install_agents,
     plan_installation,
@@ -366,3 +368,31 @@ def test_antigravity_global_targets_and_legacy_restore(
     )
     assert restored.operations[0].action == "restored"
     assert legacy_target.read_text(encoding="utf-8") == original_legacy
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+@pytest.mark.parametrize(
+    ("markers", "message"),
+    [
+        ((TOML_BEGIN_MARKER,), "unbalanced or orphan managed-block markers"),
+        ((TOML_END_MARKER,), "unbalanced or orphan managed-block markers"),
+        ((TOML_END_MARKER, TOML_BEGIN_MARKER), "unbalanced or orphan managed-block markers"),
+        (
+            (TOML_BEGIN_MARKER, TOML_END_MARKER, TOML_BEGIN_MARKER, TOML_END_MARKER),
+            "multiple managed blocks found",
+        ),
+    ],
+)
+def test_codex_install_refuses_malformed_mcp_markers(
+    tmp_path: Path, dry_run: bool, markers: tuple[str, ...], message: str
+) -> None:
+    config = tmp_path / "home" / ".codex" / "config.toml"
+    config.parent.mkdir(parents=True)
+    original = '\r\n'.join(('model = "example"', *markers, '')).encode("utf-8")
+    config.write_bytes(original)
+
+    with pytest.raises(InstallerError, match=message) as exc:
+        run_install("codex", tmp_path, scope="global", mcp=True, dry_run=dry_run)
+
+    assert "config.toml" in str(exc.value)
+    assert config.read_bytes() == original

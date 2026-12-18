@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Refuse to register the Codex MCP server when existing managed TOML markers are malformed, leaving the original configuration intact.
+
 ## [1.2.4] - 2026-12-09
 
 ### Changed
