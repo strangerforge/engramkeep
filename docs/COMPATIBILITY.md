@@ -48,7 +48,9 @@ These paths are conventions, not guarantees. Agent vendors can change them.
 - Managed Markdown blocks are delimited by `<!-- engramkeep:begin -->` and
   `<!-- engramkeep:end -->`; OpenAI Codex TOML MCP blocks use
   `# engramkeep:mcp:begin` and `# engramkeep:mcp:end`. Re-running updates only
-  the managed block.
+  the managed block. With `--mcp`, an unmatched or duplicate Codex marker
+  stops installation or removal before any files are written. Repair the
+  markers in `config.toml` and run a dry run again before applying.
 - When `--agent all` encounters agents sharing the same rule file (for example
   `opencode`, `codex`, and `antigravity` targeting `AGENTS.md` in project scope),
   the installer writes once and records subsequent agents as `shared`.

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Codex MCP installation and removal now reject unbalanced or duplicate TOML
+  markers before writing any rules, skills or configuration files.
+
 ## [1.2.4] - 2026-12-09
 
 ### Changed

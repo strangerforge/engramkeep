@@ -604,6 +604,17 @@ def _codex_toml_block(*, allow_write: bool = False, mcp_command: str | None = No
     )
 
 
+def _validate_toml_markers(current: str, path: Path) -> list[re.Match[str]]:
+    """Validate Codex ``config.toml`` managed-block markers before any edit."""
+    return _validate_managed_markers(
+        current,
+        path,
+        begin_re=_TOML_BEGIN_LINE_RE,
+        end_re=_TOML_END_LINE_RE,
+        block_re=_TOML_BLOCK_RE,
+    )
+
+
 def _apply_codex_toml_mcp(
     path: Path,
     *,
@@ -618,9 +629,10 @@ def _apply_codex_toml_mcp(
         if not existed:
             return "missing", None
         current = _read_text_utf8(path)
-        match = _TOML_BLOCK_RE.search(current)
-        if not match:
+        blocks = _validate_toml_markers(current, path)
+        if not blocks:
             return "unchanged", None
+        match = blocks[0]
         before = current[: match.start()]
         after = current[match.end() :]
         if not before.strip() and not after.strip():
@@ -641,8 +653,9 @@ def _apply_codex_toml_mcp(
         return "removed", backup
 
     current = _read_text_utf8(path) if existed else ""
+    blocks = _validate_toml_markers(current, path)
     block = _codex_toml_block(allow_write=allow_write, mcp_command=mcp_command)
-    if _TOML_BLOCK_RE.search(current):
+    if blocks:
         updated = _TOML_BLOCK_RE.sub(lambda _: block, current, count=1)
     elif current.strip():
         updated = current.rstrip() + "\n\n" + block + "\n"
@@ -789,6 +802,19 @@ def install_agents(
         plans = list(AGENT_PLANS.values())
     else:
         plans = [plan_installation(key)]
+
+    # Check before any rule or skill writes, including shared targets in "all".
+    # Validate again at the point of use in case the file changed in between.
+    if mcp:
+        for plan in plans:
+            if plan.mcp_style != "codex-toml":
+                continue
+            raw = plan.mcp_global if _resolve_scope(plan, scope) == "global" else plan.mcp_project
+            if raw is not None:
+                path = _resolve_path(raw, user_home=user_home, project_dir=project_dir)
+                _ensure_not_symlink(path)
+                if path.exists():
+                    _validate_toml_markers(_read_text_utf8(path), path)
 
     session = _Session(backup_root, dry_run=dry_run)
     mode = "uninstall" if remove else ("apply" if not dry_run else "dry-run")
