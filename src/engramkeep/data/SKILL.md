@@ -18,6 +18,8 @@ service, telemetry, or background daemon.
 - When the user asks "what did we decide about X?", search or show the card.
 - When an error is resolved in a non-obvious way, record it with `engramkeep fix`; before debugging a familiar error, check `engramkeep fixes`.
 - When the store looks unhealthy, run `engramkeep doctor` (or `engramkeep doctor --fix`).
+  On Windows, `doctor` skips POSIX permission bit checks. `Permissions: ok` does not
+  mean Windows ACLs were verified.
 
 Do not use Engramkeep for secrets, credentials, regulated personal data, or
 temporary scratch notes.

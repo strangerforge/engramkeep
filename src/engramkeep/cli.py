@@ -462,6 +462,8 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     print(f"Audit log: {'ok' if report.audit_present else 'missing'}")
     print(f"Audit chain: {report.audit_chain_status}")
     print(f"Permissions: {'ok' if report.permissions_ok else 'too broad'}")
+    if os.name == "nt":
+        print("Note: POSIX permission bit checks are skipped on Windows.")
     for warning in report.warnings:
         print(f"warning: {warning}")
     for error in report.errors:
