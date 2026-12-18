@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -64,6 +66,31 @@ def test_export_to_stdout(cli_home: Path, capsys: pytest.CaptureFixture[str]) ->
     assert main(["export"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["cards"][0]["id"] == "demo"
+
+
+@pytest.mark.parametrize("os_name", ["nt", "posix"])
+@pytest.mark.parametrize("options", [[], ["--fix"]])
+def test_doctor_permissions_output(
+    cli_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    os_name: str,
+    options: list[str],
+) -> None:
+    assert main(["init"]) == 0
+    capsys.readouterr()
+    # Simulate only the CLI platform; pathlib must keep the host's os.name.
+    monkeypatch.setattr("engramkeep.cli.os", SimpleNamespace(name=os_name, environ=os.environ))
+    assert main(["doctor", *options]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "Result: OK" in lines
+    note = "Note: POSIX permission bit checks are skipped on Windows."
+    assert (note in lines) == (os_name == "nt")
+    if os_name == "posix":
+        assert "Permissions: ok" in lines
+
+    assert main(["doctor", *options, "--json"]) == 0
+    assert note not in capsys.readouterr().out
 
 
 def test_doctor_json(cli_home: Path, capsys: pytest.CaptureFixture[str]) -> None:

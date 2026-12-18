@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On Windows, `doctor` and `doctor --fix` now explain in human-readable output
+  that POSIX permission bit checks are skipped. JSON and exit codes are unchanged.
+
 ## [1.2.4] - 2026-12-09
 
 ### Changed
