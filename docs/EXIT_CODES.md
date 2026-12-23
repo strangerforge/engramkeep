@@ -1,5 +1,7 @@
 # CLI Exit Codes
 
+> **English** | [Türkçe](EXIT_CODES.tr.md)
+
 Engramkeep returns deterministic process exit codes so shell scripts, CI
 pipelines, and coding agents can branch safely without parsing human-readable
 output.

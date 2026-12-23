@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Turkish translation of the CLI exit-code reference, linked from the English guide.
+
 ## [1.2.4] - 2026-12-09
 
 ### Changed
