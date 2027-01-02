@@ -44,6 +44,10 @@ kullanmasını sağlar. Yalnızca Python standart kütüphanesiyle çalışır (
   <img src="https://raw.githubusercontent.com/strangerforge/engramkeep/main/assets/demo.gif" alt="Engramkeep demosu: projeler, arama, kartlar, aktivite ve doctor" width="720">
 </p>
 
+### 30 Saniyelik Tanıtım Videosu (1080p)
+
+https://github.com/user-attachments/assets/55563a18-2626-4d8e-afd5-ff537e927eda
+
 ---
 
 ## Neden Engramkeep?

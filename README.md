@@ -45,6 +45,10 @@ library alone (Python 3.10+, MCP `2024-11-05..2025-11-25`).
   <img src="https://raw.githubusercontent.com/strangerforge/engramkeep/main/assets/demo.gif" alt="Engramkeep demo: projects, search, cards, activity, and doctor" width="720">
 </p>
 
+### 30-Second Video Overview (1080p)
+
+https://github.com/user-attachments/assets/9d23de57-9906-4309-a021-c72fc5c42622
+
 ---
 
 ## Why Engramkeep?
