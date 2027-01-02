@@ -23,12 +23,12 @@ Engramkeep; Codex, Claude Code, OpenCode, Cursor, Windsurf, Gemini CLI,
 Antigravity veya `AGENTS.md` okuyabilen her ajanın aynı proje hafızasını
 kullanmasını sağlar. Yalnızca Python standart kütüphanesiyle çalışır (Python 3.10+, MCP `2024-11-05..2025-11-25`).
 
-> **Durum: 1.2.4 kararlı.** Yerel-öncelikli Markdown deposu, bütçe sınırlı
+> **Durum: 1.3.0 kararlı.** Yerel-öncelikli Markdown deposu, bütçe sınırlı
 > `context` paketleyici (`engramkeep context` ve MCP `engramkeep_context`),
 > CLI/MCP/panel genelinde katmanlı proje (`.engramkeep/`) + global hafıza,
-> ADR karar yaşam döngüsü (`supersede`, `untag`, `merge`, `trash`/`restore`),
+> ADR karar yaşam döngüsü (`supersede`, `untag`, `merge`, `archive`, `trash`/`restore`),
 > BM25 + tam ifade + çoklu etiket VE + Türkçe uyumlu çift dilli arama,
-> SHA-256 hash zincirli `audit.log`, özel `<home>/redact.json` kuralları +
+> SHA-256 hash zincirli `audit.log` + şişen kart kontrollü `doctor`, özel `<home>/redact.json` kuralları +
 > kullanıcı yolu maskeleme, isteğe bağlı disk şifreleme (`engramkeep[crypto]`),
 > şema göçü (`migrate`), doctor kontrollü allowlist Git senkronizasyonu (`sync`),
 > çoklu ajan transkript keşfi ve içe aktarımı (`import --discover` / `--interactive`),
@@ -61,18 +61,18 @@ denetlenebilir bir hafıza katmanıdır.
 
 ---
 
-## 1.2.4'te ne çalışıyor?
+## 1.3.0'da ne çalışıyor?
 
 | Alan | Durum |
 | --- | --- |
 | Markdown deposu + üretilen indeks + `py.typed` | Çalışıyor |
 | Bütçe sınırlı bağlam paketleyici (`engramkeep context`, MCP `engramkeep_context`) | Çalışıyor |
 | Katmanlı hafıza (CLI, MCP ve panelde `.engramkeep/` proje deposu + global katman) | Çalışıyor |
-| Karar yaşam döngüsü (`remember`, `supersede`, `untag`, `merge`, `forget --decision`, `trash`, `restore`) | Çalışıyor |
+| Karar yaşam döngüsü (`remember`, `supersede`, `untag`, `merge`, `archive`, `forget --decision`, `trash`, `restore`) | Çalışıyor |
 | Mükerrer korumalı arıza giderme kayıt defteri (`fix`, `fixes`, `TROUBLESHOOTING.md`) | Çalışıyor |
 | BM25 + tam ifade + çoklu etiket VE + Türkçe ek/yumuşama ve çift dilli (EN/TR) arama | Çalışıyor |
 | Çoklu ajan transkript adaptörleri (`claude-jsonl`, `cursor`, `opencode`, `codex`, `gemini`, `text`) + `--discover` + `--interactive` | Çalışıyor |
-| SHA-256 hash zincirli `audit.log` + `doctor --fix` (mükerrer başlık uyarısı dahil) | Çalışıyor |
+| SHA-256 hash zincirli `audit.log` + `doctor --fix` (mükerrer başlık ve şişen kart uyarısı dahil) | Çalışıyor |
 | Şema göçü (`migrate --apply`, yol hapsi kontrollü `--rollback`, artık dosya temizliği) | Çalışıyor |
 | Güvenli allowlist yerel Git senkronizasyonu (`sync`, silinen kart takibi, doctor kapılı, otomatik push yok) | Çalışıyor |
 | MCP stdio sunucusu (çoklu sürüm müzakeresi, katmanlı okuma, tools, resources, prompts) | Çalışıyor |

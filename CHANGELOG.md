@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-02
+
+### Added
+
+- **Card bloat detection in `doctor` (`store.py`, `models.py`, `cli.py`):**
+  - `Store.doctor()` now checks every active card's decision count and rendered byte size against configurable thresholds (`--max-decisions`, default `12`; `--max-bytes`, default `5000`; `0` disables), reporting bloated cards in `DoctorReport.bloated_cards` and actionable non-blocking warnings without failing `sync`.
+  - `doctor()` also scans `archive/*.md` files for unredacted secrets or PII.
+- **Card archiving (`engramkeep archive <project>`):**
+  - Moves older decision bullets from bloated project cards into dated sections under `archive/<project>.md` while keeping the newest `--keep N` (default `5`) decisions on the active card, with optional `--include-superseded`, `--dry-run`, `--local`, and `--json` flags, symlink/path-jail protection, and SHA-256 audit trail entries.
+  - Added `archive/*.md` to the `sync` allowlist (`sync.py`) and updated shell completion + bundled `SKILL.md`.
+  - Added 6 unit, CLI, sync, and secret-scan regression tests (`tests/test_archive_and_bloat.py`).
+
 ## [1.2.4] - 2026-12-09
 
 ### Changed

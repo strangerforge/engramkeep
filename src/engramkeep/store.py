@@ -20,6 +20,8 @@ from .models import (
     Card,
     add_tags,
     append_decision,
+    archive_card_decisions,
+    count_decisions,
     merge_cards,
     new_card,
     normalize_tags,
@@ -60,11 +62,14 @@ from .troubleshoot import (
 )
 
 PROJECTS_DIR = "projects"
+ARCHIVE_DIR = "archive"
 TRASH_DIR = "trash"
 META_NAME = "meta.json"
 INDEX_NAME = "INDEX.md"
 RECENT_NAME = "RECENT_ACTIVITY.md"
 AUDIT_NAME = "audit.log"
+DEFAULT_MAX_CARD_DECISIONS = 12
+DEFAULT_MAX_CARD_BYTES = 5_000
 _TRASH_NAME_RE = re.compile(
     r"^(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)-(?P<stamp>\d{8}T\d{6}Z)(?:-\d+)?\.md$"
 )
@@ -193,6 +198,29 @@ class MergeResult:
 
 
 @dataclass
+class ArchiveResult:
+    """Result of archiving older decisions from a project card."""
+
+    card: Card
+    archive_path: Path
+    archived_decisions: list[str] = field(default_factory=list)
+    archived_superseded: list[str] = field(default_factory=list)
+    kept_decisions: int = 0
+    dry_run: bool = False
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a JSON-serializable representation."""
+        return {
+            "card": self.card.to_dict(),
+            "archive_path": str(self.archive_path),
+            "archived_decisions": list(self.archived_decisions),
+            "archived_superseded": list(self.archived_superseded),
+            "kept_decisions": self.kept_decisions,
+            "dry_run": self.dry_run,
+        }
+
+
+@dataclass
 class DoctorReport:
     """Health report for a store."""
 
@@ -211,6 +239,7 @@ class DoctorReport:
     errors: list[str] = field(default_factory=list)
     audit_chain_status: str = "empty"
     audit_chain_ok: bool = True
+    bloated_cards: list[dict[str, object]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-serializable representation."""
@@ -228,6 +257,7 @@ class DoctorReport:
             "permissions_ok": self.permissions_ok,
             "audit_chain_status": self.audit_chain_status,
             "audit_chain_ok": self.audit_chain_ok,
+            "bloated_cards": list(self.bloated_cards),
             "warnings": list(self.warnings),
             "errors": list(self.errors),
         }
@@ -258,6 +288,7 @@ class Store:
         if self.home == Path(self.home.anchor):
             raise StoreError("memory home must not be a filesystem root")
         self.projects_dir = self.home / PROJECTS_DIR
+        self.archive_dir = self.home / ARCHIVE_DIR
         self.trash_dir = self.home / TRASH_DIR
         self.meta_path = self.home / META_NAME
         self.index_path = self.home / INDEX_NAME
@@ -825,6 +856,102 @@ class Store:
                 source_trashed=source_trashed,
             )
 
+    def archive(
+        self,
+        project: str,
+        *,
+        keep: int = 5,
+        include_superseded: bool = False,
+        dry_run: bool = False,
+    ) -> ArchiveResult:
+        """Move older decisions from a project card into ``archive/<project>.md``.
+
+        Keeps the newest ``keep`` active decisions in ``projects/<project>.md``
+        and appends trimmed entries under a dated heading in ``archive/<project>.md``.
+        """
+        self.require_initialized()
+        self.require_unencrypted()
+        if keep < 1:
+            raise ValidationError("keep must be at least 1")
+        project_id = normalize_project_id(project)
+
+        with self._write_lock():
+            if is_link_or_junction(self.archive_dir):
+                raise StoreError("refusing to use symlinked archive directory")
+            card = self.get_card(project_id)
+            if card is None:
+                raise StoreError(f"project not found: {project}")
+
+            archive_path = safe_join(self.archive_dir, f"{project_id}.md")
+            if archive_path.exists() and (
+                is_link_or_junction(archive_path) or not archive_path.is_file()
+            ):
+                raise StoreError(f"refusing to write non-regular archive file: {archive_path.name}")
+
+            now = utc_now_iso()
+            archived_decisions, archived_superseded = archive_card_decisions(
+                card,
+                keep=keep,
+                include_superseded=include_superseded,
+                now=now,
+            )
+            kept = count_decisions(card)
+
+            if not dry_run and (archived_decisions or archived_superseded):
+                ensure_private_dir(self.archive_dir)
+                existing = ""
+                if archive_path.exists():
+                    try:
+                        existing = archive_path.read_text(encoding="utf-8").rstrip()
+                    except (OSError, UnicodeDecodeError) as exc:
+                        raise StoreError(f"cannot read {archive_path.name}: {exc}") from exc
+
+                section_lines = [f"## Archived {now[:10]} ({now})"]
+                if archived_decisions:
+                    section_lines.append("")
+                    section_lines.append("### Decisions")
+                    section_lines.append("")
+                    section_lines.extend(f"- {item}" for item in archived_decisions)
+                if archived_superseded:
+                    section_lines.append("")
+                    section_lines.append("### Superseded")
+                    section_lines.append("")
+                    section_lines.extend(f"- {item}" for item in archived_superseded)
+
+                block = "\n".join(section_lines)
+                if existing:
+                    archive_content = f"{existing}\n\n{block}\n"
+                else:
+                    archive_content = f"# {card.title} — Archive\n\n{block}\n"
+
+                atomic_write_text(archive_path, archive_content, private_parent=True)
+                self.save_card(card)
+                self._write_index(self.scan_cards().cards)
+                self._append_recent(
+                    f"archived {len(archived_decisions)} decision(s) from "
+                    f"**{card.title}** (`{card.id}`)",
+                    card.id,
+                    card.tags,
+                )
+                self._audit(
+                    "archive",
+                    card.id,
+                    {
+                        "archived_decisions": len(archived_decisions),
+                        "archived_superseded": len(archived_superseded),
+                        "kept_decisions": kept,
+                    },
+                )
+
+            return ArchiveResult(
+                card=card,
+                archive_path=archive_path,
+                archived_decisions=archived_decisions,
+                archived_superseded=archived_superseded,
+                kept_decisions=kept,
+                dry_run=dry_run,
+            )
+
     def reindex(self) -> ScanResult:
         """Regenerate INDEX.md from the valid cards."""
         self.require_initialized()
@@ -1006,7 +1133,12 @@ class Store:
         """Verify the SHA-256 hash chain of ``audit.log``."""
         return verify_audit_log(self.audit_path)
 
-    def doctor(self) -> DoctorReport:
+    def doctor(
+        self,
+        *,
+        max_card_decisions: int = DEFAULT_MAX_CARD_DECISIONS,
+        max_card_bytes: int = DEFAULT_MAX_CARD_BYTES,
+    ) -> DoctorReport:
         """Inspect the store without modifying it."""
         report = DoctorReport(
             ok=False,
@@ -1075,8 +1207,21 @@ class Store:
         report.malformed = list(scan.errors)
         titles_seen: dict[str, list[str]] = {}
         for card in scan.cards:
-            if contains_secret(render_card(card), extra_rules=rules):
+            rendered = render_card(card)
+            if contains_secret(rendered, extra_rules=rules):
                 report.unredacted.append(card.id)
+            dec_count = count_decisions(card)
+            byte_size = len(rendered.encode("utf-8"))
+            if (max_card_decisions > 0 and dec_count > max_card_decisions) or (
+                max_card_bytes > 0 and byte_size > max_card_bytes
+            ):
+                report.bloated_cards.append(
+                    {"id": card.id, "decisions": dec_count, "bytes": byte_size}
+                )
+                report.warnings.append(
+                    f"card '{card.id}' is bloated ({dec_count} decisions, {byte_size} bytes); "
+                    f"run 'engramkeep archive {card.id}' to trim old decisions"
+                )
             key = card.title.strip().lower()
             titles_seen.setdefault(key, []).append(card.id)
         for ids in titles_seen.values():
@@ -1084,6 +1229,17 @@ class Store:
                 report.warnings.append(
                     f"duplicate card title shared by projects: {', '.join(sorted(ids))}"
                 )
+        if self.archive_dir.is_dir() and not is_link_or_junction(self.archive_dir):
+            for archive_file in sorted(self.archive_dir.glob("*.md")):
+                if is_link_or_junction(archive_file) or not archive_file.is_file():
+                    continue
+                try:
+                    archive_text = archive_file.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError) as exc:
+                    report.errors.append(f"archive/{archive_file.name}: {exc}")
+                    continue
+                if contains_secret(archive_text, extra_rules=rules):
+                    report.unredacted.append(f"archive:{archive_file.stem}")
         try:
             for entry in self._read_troubleshooting():
                 if contains_secret(

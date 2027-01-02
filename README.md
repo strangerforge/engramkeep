@@ -24,12 +24,12 @@ Windsurf, Gemini CLI, Antigravity, or anything that can read `AGENTS.md` — the
 same persistent, human-readable project memory. It runs on the Python standard
 library alone (Python 3.10+, MCP `2024-11-05..2025-11-25`).
 
-> **Status: 1.2.4 stable.** Local-first Markdown store, budget-bounded
+> **Status: 1.3.0 stable.** Local-first Markdown store, budget-bounded
 > `context` packer (`engramkeep context` & MCP `engramkeep_context`), layered
 > project (`.engramkeep/`) + global memory across CLI/MCP/dashboard, ADR
-> decision lifecycle (`supersede`, `untag`, `merge`, `trash`/`restore`),
+> decision lifecycle (`supersede`, `untag`, `merge`, `archive`, `trash`/`restore`),
 > BM25 + quoted phrase + multi-tag AND + Turkish-aware bilingual search,
-> tamper-evident SHA-256 hash-chained `audit.log`, custom `<home>/redact.json`
+> tamper-evident SHA-256 hash-chained `audit.log` + card-bloat `doctor`, custom `<home>/redact.json`
 > rules + user-path redaction, optional at-rest encryption (`engramkeep[crypto]`),
 > schema migrations (`migrate`), doctor-gated allowlist Git sync (`sync`),
 > multi-agent transcript discovery & import (`import --discover` / `--interactive`),
@@ -62,18 +62,18 @@ own.
 
 ---
 
-## What works in 1.2.4
+## What works in 1.3.0
 
 | Area | Status |
 | --- | --- |
 | Markdown store + generated index + `py.typed` | Working |
 | Budget-bounded context packer (`engramkeep context`, MCP `engramkeep_context`) | Working |
 | Layered memory (`.engramkeep/` project store + global overlay across CLI, MCP, dashboard) | Working |
-| Decision lifecycle (`remember`, `supersede`, `untag`, `merge`, `forget --decision`, `trash`, `restore`) | Working |
+| Decision lifecycle (`remember`, `supersede`, `untag`, `merge`, `archive`, `forget --decision`, `trash`, `restore`) | Working |
 | Deduplicated troubleshooting registry (`fix`, `fixes`, `TROUBLESHOOTING.md`) | Working |
 | BM25 + quoted phrase + multi-tag AND + Turkish-aware & bilingual (EN/TR) search | Working |
 | Multi-agent transcript adapters (`claude-jsonl`, `cursor`, `opencode`, `codex`, `gemini`, `text`) + `--discover` + `--interactive` | Working |
-| Tamper-evident SHA-256 hash-chained `audit.log` + `doctor --fix` (incl. duplicate-title check) | Working |
+| Tamper-evident SHA-256 hash-chained `audit.log` + `doctor --fix` (duplicate-title & card-bloat checks) | Working |
 | Schema migrations (`migrate --apply`, jail-checked `--rollback`, stray-file cleanup) | Working |
 | Safe allowlist local Git sync (`sync`, tracked deletions, doctor-gated, no auto-push) | Working |
 | MCP stdio server (multi-version negotiation, layered reads, tools, resources, prompts) | Working |
@@ -228,6 +228,7 @@ Layout:
 ├── audit.log              # append-only SHA-256 hash-chained JSONL audit trail
 ├── projects/
 │   └── example-project.md
+├── archive/               # older decisions moved by `archive` (synced via allowlist)
 ├── trash/                 # recoverable cards moved by `forget`
 └── backups/               # timestamped backups for installer, doctor, migrate, crypto
 ```

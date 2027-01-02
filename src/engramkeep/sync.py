@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .errors import StoreError
 from .paths import atomic_write_text, is_link_or_junction, safe_join
-from .store import INDEX_NAME, META_NAME, PROJECTS_DIR, Store
+from .store import ARCHIVE_DIR, INDEX_NAME, META_NAME, PROJECTS_DIR, Store
 from .troubleshoot import TROUBLESHOOTING_NAME
 
 SYNC_ALLOWLIST_FILES = (
@@ -121,10 +121,11 @@ def is_allowlisted_path(rel: str) -> bool:
         normalized = normalized[2:]
     if normalized in SYNC_ALLOWLIST_FILES or normalized == ".gitignore":
         return True
-    prefix = f"{PROJECTS_DIR}/"
-    if normalized.startswith(prefix) and normalized.endswith(".md"):
-        rest = normalized[len(prefix) :]
-        return bool(rest) and "/" not in rest and ".." not in rest
+    for directory in (PROJECTS_DIR, ARCHIVE_DIR):
+        prefix = f"{directory}/"
+        if normalized.startswith(prefix) and normalized.endswith(".md"):
+            rest = normalized[len(prefix) :]
+            return bool(rest) and "/" not in rest and ".." not in rest
     return False
 
 
@@ -141,6 +142,12 @@ def collect_allowlist(store: Store) -> list[str]:
             if card_path.is_file() and not is_link_or_junction(card_path):
                 safe_card = safe_join(store.projects_dir, card_path.name)
                 allowed.append(f"{PROJECTS_DIR}/{safe_card.name}")
+
+    if store.archive_dir.is_dir() and not is_link_or_junction(store.archive_dir):
+        for archive_path in sorted(store.archive_dir.glob("*.md")):
+            if archive_path.is_file() and not is_link_or_junction(archive_path):
+                safe_arch = safe_join(store.archive_dir, archive_path.name)
+                allowed.append(f"{ARCHIVE_DIR}/{safe_arch.name}")
 
     gitignore = store.home / ".gitignore"
     if gitignore.is_file() and not is_link_or_junction(gitignore):

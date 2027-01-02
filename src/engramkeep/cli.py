@@ -26,7 +26,12 @@ from .migrations import migrate_store, rollback_migration
 from .models import render_card
 from .paths import atomic_write_text
 from .search import SearchHit, search_cards
-from .store import LayeredStore, Store
+from .store import (
+    DEFAULT_MAX_CARD_BYTES,
+    DEFAULT_MAX_CARD_DECISIONS,
+    LayeredStore,
+    Store,
+)
 from .sync import sync_commit, sync_init, sync_status
 from .troubleshoot import FixHit
 
@@ -36,6 +41,7 @@ _ALL_COMMANDS = (
     "supersede",
     "untag",
     "merge",
+    "archive",
     "context",
     "search",
     "show",
@@ -184,6 +190,39 @@ def _cmd_merge(args: argparse.Namespace) -> int:
         )
         if result.source_trashed:
             print(f"Moved source card {result.source_id} to trash.")
+    return 0
+
+
+def _cmd_archive(args: argparse.Namespace) -> int:
+    store = _open_store(args)
+    result = store.archive(
+        args.project,
+        keep=args.keep,
+        include_superseded=args.include_superseded,
+        dry_run=args.dry_run,
+    )
+    if args.json:
+        _print_json(result.to_dict())
+        return 0
+    total = len(result.archived_decisions) + len(result.archived_superseded)
+    if total == 0:
+        print(
+            f"Nothing to archive in {result.card.id} "
+            f"({result.kept_decisions} active decision(s), keep={args.keep})."
+        )
+        return 0
+    prefix = "Dry run: would archive" if result.dry_run else "Archived"
+    print(
+        f"{prefix} {len(result.archived_decisions)} decision(s)"
+        + (
+            f" and {len(result.archived_superseded)} superseded entr(y/ies)"
+            if result.archived_superseded
+            else ""
+        )
+        + f" from {result.card.id} (kept {result.kept_decisions} active)."
+    )
+    if not result.dry_run:
+        print(f"  archive file: {result.archive_path}")
     return 0
 
 
@@ -447,7 +486,10 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             print(f"  backups: {fix_result.backup_dir}")
         report = fix_result.report
     else:
-        report = store.doctor()
+        report = store.doctor(
+            max_card_decisions=args.max_decisions,
+            max_card_bytes=args.max_bytes,
+        )
         if args.json:
             _print_json(report.to_dict())
             return 0 if report.ok else 1
@@ -884,6 +926,31 @@ def build_parser() -> argparse.ArgumentParser:
     merge.add_argument("--json", action="store_true", help="print JSON")
     merge.set_defaults(handler=_cmd_merge)
 
+    archive = subparsers.add_parser(
+        "archive",
+        help="move older decisions from a bloated project card into archive/<project>.md",
+    )
+    archive.add_argument("project", help="project name or id")
+    archive.add_argument(
+        "--keep",
+        type=int,
+        default=5,
+        help="number of most recent active decisions to keep on the card (default: 5)",
+    )
+    archive.add_argument(
+        "--include-superseded",
+        action="store_true",
+        help="also move entries under ## Superseded into the archive file",
+    )
+    archive.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="preview what would be archived without modifying files",
+    )
+    _add_local_arg(archive)
+    archive.add_argument("--json", action="store_true", help="print JSON")
+    archive.set_defaults(handler=_cmd_archive)
+
     context = subparsers.add_parser(
         "context", help="pack relevant cards and fixes into a character-budgeted Markdown block"
     )
@@ -1004,6 +1071,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--fix",
         action="store_true",
         help="safely repair missing files, stale INDEX.md, permissions, and stale temp files",
+    )
+    doctor.add_argument(
+        "--max-decisions",
+        type=_non_negative_int,
+        default=DEFAULT_MAX_CARD_DECISIONS,
+        help=(
+            f"warn when active decisions exceed N "
+            f"(0 disables, default: {DEFAULT_MAX_CARD_DECISIONS})"
+        ),
+    )
+    doctor.add_argument(
+        "--max-bytes",
+        type=_non_negative_int,
+        default=DEFAULT_MAX_CARD_BYTES,
+        help=f"warn when card size exceeds N bytes (0 disables, default: {DEFAULT_MAX_CARD_BYTES})",
     )
     _add_local_arg(doctor)
     doctor.add_argument("--json", action="store_true", help="print JSON")

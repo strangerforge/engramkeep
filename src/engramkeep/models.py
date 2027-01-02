@@ -428,6 +428,71 @@ def _extract_section_bullets(body: str, heading: str) -> list[str]:
     return bullets
 
 
+def count_decisions(card: Card) -> int:
+    """Return the number of active decision bullets under ``## Decisions``."""
+    return len(_extract_section_bullets(card.body, "Decisions"))
+
+
+def archive_card_decisions(
+    card: Card,
+    *,
+    keep: int = 5,
+    include_superseded: bool = False,
+    now: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """Trim older decision bullets from ``card`` while keeping the newest ``keep``.
+
+    Mutates ``card`` in place and returns ``(archived_decisions, archived_superseded)``.
+    Preserves custom sections outside ``## Decisions`` (and ``## Superseded`` when
+    ``include_superseded`` is False).
+    """
+    if keep < 1:
+        raise ValidationError("keep must be at least 1")
+
+    lines = card.body.splitlines()
+    archived_decisions: list[str] = []
+    archived_superseded: list[str] = []
+
+    dec_start = _find_heading(lines, "Decisions")
+    if dec_start is not None:
+        dec_end = next(
+            (i for i in range(dec_start + 1, len(lines)) if lines[i].startswith("## ")),
+            len(lines),
+        )
+        bullet_indices = [
+            i for i in range(dec_start + 1, dec_end) if lines[i].strip().startswith("- ")
+        ]
+        if len(bullet_indices) > keep:
+            to_archive = bullet_indices[: len(bullet_indices) - keep]
+            archived_decisions = [lines[i].strip()[2:].strip() for i in to_archive]
+            drop_set = set(to_archive)
+            lines = [line for idx, line in enumerate(lines) if idx not in drop_set]
+
+    if include_superseded:
+        sup_start = _find_heading(lines, "Superseded")
+        if sup_start is not None:
+            sup_end = next(
+                (i for i in range(sup_start + 1, len(lines)) if lines[i].startswith("## ")),
+                len(lines),
+            )
+            sup_indices = [
+                i for i in range(sup_start + 1, sup_end) if lines[i].strip().startswith("- ")
+            ]
+            if sup_indices:
+                archived_superseded = [lines[i].strip()[2:].strip() for i in sup_indices]
+                # Remove the entire Superseded section when all its bullets are archived.
+                trim_start = sup_start
+                while trim_start > 0 and not lines[trim_start - 1].strip():
+                    trim_start -= 1
+                lines = lines[:trim_start] + lines[sup_end:]
+
+    if archived_decisions or archived_superseded:
+        card.body = "\n".join(lines).rstrip() + "\n"
+        card.updated = now or utc_now_iso()
+
+    return archived_decisions, archived_superseded
+
+
 def merge_cards(
     source: Card,
     target: Card,
